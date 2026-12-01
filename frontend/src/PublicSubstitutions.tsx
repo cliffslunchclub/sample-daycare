@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { pb } from './api';
 export type PublicSubstitutionSchedule = {
   school_name: string; as_of: string;
-  days: { day: string; entries: { classroom: string; student: string; substitution: string }[] }[];
+  days: { day: string; entries: { student: string; substitution: string }[] }[];
   legend: { label: string; description: string }[];
 };
 export function PublicSubstitutions({ slug, onUnavailable }: { slug: string; onUnavailable: () => void }) {
@@ -32,7 +32,7 @@ export function PublicSubstitutions({ slug, onUnavailable }: { slug: string; onU
 }
 export function PublicSubstitutionTable({ data }: { data: PublicSubstitutionSchedule }) {
   const date = `${data.as_of.slice(5, 7)}-${data.as_of.slice(8, 10)}-${data.as_of.slice(0, 4)}`;
-  return <><p className="muted small">As of {date}</p><p className="public-substitution-scroll-hint muted small">Swipe to see all weekdays.</p><div className="table-scroll" tabIndex={0} aria-label="Weekly substitutions by weekday"><table className="public-substitution-table"><caption className="sr-only">{data.school_name} weekly recurring substitutions</caption><thead><tr>{data.days.map(day => <th key={day.day} scope="col">{day.day}</th>)}</tr></thead><tbody><tr>{data.days.map(day => <td key={day.day}>{day.entries.length ? <ul className="public-substitution-entries">{day.entries.map((entry, index) => <li key={`${entry.classroom}:${entry.student}:${index}`}><span className="public-substitution-classroom">{entry.classroom}</span><strong>{entry.student}</strong><span>Substitution: {entry.substitution}</span></li>)}</ul> : <p className="muted small">No recurring substitutions</p>}</td>)}</tr></tbody></table></div><div className="public-substitution-legend"><h3>Substitution Legend</h3><dl className="public-sub-options">{data.legend.map((option, index) => <div key={index}><dt>{option.label}</dt><dd>{option.description || 'Please confirm this option with your school administrator'}</dd></div>)}</dl></div></>;
+  return <><p className="muted small">As of {date}</p><p className="public-substitution-scroll-hint muted small">Swipe to see all weekdays.</p><div className="table-scroll" tabIndex={0} aria-label="Weekly substitutions by weekday"><table className="public-substitution-table"><caption className="sr-only">{data.school_name} weekly recurring substitutions</caption><thead><tr>{data.days.map(day => <th key={day.day} scope="col">{day.day}</th>)}</tr></thead><tbody><tr>{data.days.map(day => <td key={day.day}>{day.entries.length ? <ul className="public-substitution-entries">{day.entries.map((entry, index) => <li key={`${entry.student}:${index}`}><strong>{entry.student}</strong><span>Substitution: {entry.substitution}</span></li>)}</ul> : <p className="muted small">No recurring substitutions</p>}</td>)}</tr></tbody></table></div><div className="public-substitution-legend"><h3>Substitution Legend</h3><dl className="public-sub-options">{data.legend.map((option, index) => <div key={index}><dt>{option.label}</dt><dd>{option.description || 'Please confirm this option with your school administrator'}</dd></div>)}</dl></div></>;
 }
 export function PublicSubstitutionVisibility({ school, onRefresh }: { school: { id: string; public_slug: string; allow_substitutions: boolean; public_substitutions_enabled?: boolean }; onRefresh: () => Promise<void> }) {
   const [saving, setSaving] = useState(false), [notice, setNotice] = useState('');
@@ -43,5 +43,5 @@ export function PublicSubstitutionVisibility({ school, onRefresh }: { school: { 
     catch { setNotice('Could not save public substitution visibility. Please try again.'); }
     finally { setSaving(false); }
   }
-  return <div className="public-substitution-setting"><label className="checkline"><input type="checkbox" checked={enabled} disabled={saving} onChange={event => void save(event.target.checked)} /> Show Current Substitutions on public menu</label><p className="muted small">Shows classroom, first name and last initial, and the recurring substitution. Staff access is managed separately.{!school.allow_substitutions && ' Enable substitutions above to make the public tab available.'}</p>{(saving || notice) && <p className="small" role="status">{saving ? 'Saving…' : notice}</p>}</div>;
+  return <div className="public-substitution-setting"><label className="checkline"><input type="checkbox" checked={enabled} disabled={saving} onChange={event => void save(event.target.checked)} /> Show Current Substitutions on public menu</label><p className="muted small">Shows first name and last initial and the recurring substitution. Staff access is managed separately.{!school.allow_substitutions && ' Enable substitutions above to make the public tab available.'}</p>{(saving || notice) && <p className="small" role="status">{saving ? 'Saving…' : notice}</p>}</div>;
 }

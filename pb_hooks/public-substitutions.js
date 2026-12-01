@@ -36,7 +36,7 @@ function build(app,school){
     const room=rooms.find(row=>row.id===student.getString('classroom')&&row.getString('daycare')===schoolId&&row.getBool('active'));
     if(!room||seen[student.id+'|'+day])continue;
     seen[student.id+'|'+day]=true;
-    output[index].entries.push({classroom:room.getString('name'),student:shortName(student.getString('name')),substitution:String(names[code]||code),order:rooms.indexOf(room)});
+    output[index].entries.push({student:shortName(student.getString('name')),substitution:String(names[code]||code),order:rooms.indexOf(room)});
   }
   for(const day of output){day.entries.sort((a,b)=>a.order-b.order||a.student.localeCompare(b.student));for(const row of day.entries)delete row.order;}
   return {school_name:school.getString('name'),as_of:today,days:output,legend:codes.map(code=>({label:String(names[code]||code),description:school.getString('sub_'+code.toLowerCase()+'_label')}))};

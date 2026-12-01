@@ -46,9 +46,9 @@ try:
  create('substitutions',{'daycare':a['id'],'student':kid['id'],'service_date':'2026-11-03','weekday':'Tuesday','recurring':True,'code':'A','note':'Private allergy and medical notes'})
  create('substitutions',{'daycare':a['id'],'student':kid['id'],'service_date':'2026-11-04','weekday':'Wednesday','recurring':False,'code':'V','note':'Private one-off'})
  toggle(a,True,token='',expected=403);toggle(a,True,token=staff,expected=403);toggle(a,True,token=other,expected=403);toggle(a,'true',expected=400)
- toggle(a,True);data=public(a['public_slug']);assert data['days'][1]['entries']==[{'classroom':'QA Purple Cats','student':'Jane D.','substitution':'Tuesday'}]
- assert not data['days'][2]['entries'];assert 'Elizabeth' not in json.dumps(data) and 'Private' not in json.dumps(data)
- assert all(set(e)=={'classroom','student','substitution'} for d in data['days'] for e in d['entries'])
+ toggle(a,True);data=public(a['public_slug']);assert data['days'][1]['entries']==[{'student':'Jane D.','substitution':'Tuesday'}]
+ assert not data['days'][2]['entries'];assert 'Elizabeth' not in json.dumps(data) and 'Private' not in json.dumps(data) and 'QA Purple Cats' not in json.dumps(data)
+ assert all(set(e)=={'student','substitution'} for d in data['days'] for e in d['entries'])
  assert not req('GET','/api/collections/students/records')['items']
  assert not req('GET','/api/collections/substitutions/records')['items']
  toggle(a,False);public(a['public_slug'],404);toggle(a,True)

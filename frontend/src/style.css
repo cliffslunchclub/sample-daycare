@@ -304,7 +304,6 @@
 .public-substitution-entries{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
 .public-substitution-entries li{display:grid;gap:.25rem;padding:0 0 .75rem;border-bottom:1px solid #e9ece8;overflow-wrap:anywhere;font-size:.85rem}
 .public-substitution-entries li:last-child{border-bottom:0;padding-bottom:0}
-.public-substitution-classroom{font-size:.75rem;color:var(--muted)}
 .public-substitution-legend{margin-top:1.25rem}
 .public-substitution-legend h3{margin:0 0 .75rem}
 .public-substitution-setting{margin:.9rem 0}

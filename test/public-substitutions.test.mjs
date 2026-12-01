@@ -12,14 +12,14 @@ function fixture(){
  const app={findRecordsByFilter:type=>records[type]};const c={module:{exports:{}},__hooks:'hooks',require:()=>({nyDate:()=> '2026-12-01'})};vm.runInNewContext(fs.readFileSync(new URL('../pb_hooks/public-substitutions.js',import.meta.url),'utf8'),c);
  return {lib:c.module.exports,row,school,records,app};
 }
-test('public substitutions return only shortened names, classrooms and current recurring assignments',()=>{
+test('public substitutions return only shortened names and current recurring assignments',()=>{
  const f=fixture();f.records.substitutions.push(f.row('duplicate',{daycare:'bf',student:'kid',weekday:'Tuesday',recurring:true,code:'A'}),f.row('oneoff',{daycare:'bf',student:'kid',weekday:'Wednesday',recurring:false,code:'V'}),f.row('crossschool',{daycare:'other',student:'kid',weekday:'Wednesday',recurring:true,code:'V'}),f.row('nonscheduled',{daycare:'bf',student:'kid',weekday:'Friday',recurring:true,code:'V'}));
  const data=JSON.parse(JSON.stringify(f.lib.build(f.app,f.school)));
  assert.deepEqual(data.days.map(d=>d.day),['Monday','Tuesday','Wednesday','Thursday','Friday']);
- assert.deepEqual(data.days[1].entries,[{classroom:'Purple Cats',student:'Jane D.',substitution:'Tuesday'}]);
+ assert.deepEqual(data.days[1].entries,[{student:'Jane D.',substitution:'Tuesday'}]);
  assert.equal(data.days.reduce((n,d)=>n+d.entries.length,0),1);
  assert.deepEqual(data.legend[0],{label:'Tuesday',description:'Nuggets'});
- assert.ok(!JSON.stringify(data).includes('Elizabeth'));assert.ok(!JSON.stringify(data).includes('medical'));assert.ok(!JSON.stringify(data).includes('private@'));assert.ok(!JSON.stringify(data).includes('"id"'));
+ assert.ok(!JSON.stringify(data).includes('Purple Cats'));assert.ok(!JSON.stringify(data).includes('classroom'));assert.ok(!JSON.stringify(data).includes('Elizabeth'));assert.ok(!JSON.stringify(data).includes('medical'));assert.ok(!JSON.stringify(data).includes('private@'));assert.ok(!JSON.stringify(data).includes('"id"'));
 });
 test('archived, departed and cross-school students and classrooms stay private',()=>{
  const f=fixture();for(const [id,overrides]of [['archived',{active:false}],['departed',{last_lunch_date:'2026-11-30'}],['other',{daycare:'other'}],['unassigned',{classroom:'unknown'}]]){
