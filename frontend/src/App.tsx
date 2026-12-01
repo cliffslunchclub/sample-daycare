@@ -1,3 +1,4 @@
+import { PublicSubstitutions, PublicSubstitutionVisibility } from './PublicSubstitutions';
 import { substitutionName } from './substitutionLabels';
 import { SubstitutionLegendEditor } from './SubstitutionLegendEditor';
 import { WeeklyRoster } from './WeeklyRoster';
@@ -17,7 +18,7 @@ import { menuOverviewHtml, menuExportHtml, menuExportDocx, menuFilename, printMe
 import { weekdays, weekdayForDate as dayName, weekDates, monthCalendarWeekdays as monthDates, menuMonthOptions, suggestedMenuForDate, shortStudentName, publishedMenuMonths } from './operations';
 
 type Row = Record<string, any>;
-type Daycare = Row & { sub_option_names?: Record<string, string>; id: string; name: string; public_slug: string; allow_substitutions: boolean; sizes_enabled: boolean; operations_enabled: boolean; count_mode: 'roster' | 'manual'; clc_managed_counts?: Partial<Record<(typeof weekdays)[number], number>>; baseline_pizza_counts?: Partial<Record<(typeof weekdays)[number], number>>; baseline_counts?: Partial<Record<(typeof weekdays)[number], number>> };
+type Daycare = Row & { public_substitutions_enabled?: boolean; sub_option_names?: Record<string, string>; id: string; name: string; public_slug: string; allow_substitutions: boolean; sizes_enabled: boolean; operations_enabled: boolean; count_mode: 'roster' | 'manual'; clc_managed_counts?: Partial<Record<(typeof weekdays)[number], number>>; baseline_pizza_counts?: Partial<Record<(typeof weekdays)[number], number>>; baseline_counts?: Partial<Record<(typeof weekdays)[number], number>> };
 type Student = Row & { id: string; name: string; classroom: string; daycare: string; size: string; service_days: string[]; active: boolean };
 type User = Row & { id: string; role: 'clc_admin' | 'daycare_admin'; daycare: string; display_name: string };
 type MenuDay = Row & { id: string; daycare: string; public_slug: string; service_date: string; menu: string; note: string; closed: boolean; published: boolean; pizza_count: number };
@@ -658,6 +659,7 @@ function LocationsPage({ daycares, onCreate, onAddAdmin, onSave, onRefresh }: { 
     {daycare && <CollapsiblePanel as="div" title="Section" className="panel settings-panel"><div className="section-heading"><div><h2>{daycare.name}</h2><span className="muted">Public menu: {schoolSubdomainBySlug[daycare.public_slug] || daycare.public_slug}.cliffslunchclub.com</span></div><button className="outline" onClick={() => onAddAdmin(daycare)}>Create School Admin</button></div>
       <label className="checkline"><input type="checkbox" checked={Boolean(daycare.operations_enabled)} onChange={(e) => void onSave({ id: daycare.id, operations_enabled: e.target.checked })} /> Allow school staff to use roster and weekly counts</label>
       <label className="checkline"><input type="checkbox" checked={daycare.allow_substitutions} onChange={(e) => void onSave({ id: daycare.id, allow_substitutions: e.target.checked })} /> Allow substitutions for this daycare</label>
+      <PublicSubstitutionVisibility key={`public-subs:${daycare.id}`} school={daycare} onRefresh={onRefresh} />
       <label className="checkline"><input type="checkbox" checked={daycare.sizes_enabled} onChange={(e) => void onSave({ id: daycare.id, sizes_enabled: e.target.checked })} /> Track Small and Large meal counts</label>
       <SubstitutionLegendEditor key={daycare.id} daycare={daycare} onRefresh={onRefresh} />
       <button className="quiet" onClick={() => void onRefresh()}>Refresh location data</button>
@@ -680,22 +682,26 @@ function PublicMenu({ slug, embedded = false }: { slug: string; embedded?: boole
     return () => { mounted = false; };
   }, [slug]);
   const pdf = useMemo(() => menuPdf(title, month, (date) => rows.find((row) => dateOnly(row.service_date) === date) || { menu: 'Menu will be posted soon' }), [title, month, rows]);
+  const [publicSubs, setPublicSubs] = useState(false);
+  const [view, setView] = useState<'menu' | 'substitutions'>('menu');
   const [subOptions, setSubOptions] = useState<Record<string, string> | null>(null);
   const [subNames, setSubNames] = useState<Record<string, string>>({});
   const [subError, setSubError] = useState(false);
   useEffect(() => {
-    if (slug !== 'lightbridge-bergenfield') return;
-    let active = true;
+    let active = true; setPublicSubs(false); setView('menu'); setSubOptions(null); setSubNames({}); setSubError(false);
     void pb.send<Row[]>('/api/public-schools', {method: 'GET', requestKey: null}).then(schools => {
       if (!active) return;
       const school = schools.find(s => s.public_slug === slug);
+      setPublicSubs(Boolean(school?.public_substitutions_enabled));
       if (!school?.substitution_options) { setSubError(true); return; }
       setSubOptions(school.substitution_options); setSubNames(school.sub_option_names || {});
     }).catch(() => { if (active) setSubError(true); });
     return () => { active = false; };
   }, [slug]);
   return <main className={embedded ? 'school-menu-page page-stack' : 'public-page'}>{!embedded && <a className="back-link" href="/">← Back to home</a>}
-    {embedded ? <PageTitle title={title} subtitle={`${monthLabel(month)} Lunch Menu`} /> : <header className="public-header"><div><div className="eyebrow">CLIFFS LUNCH CLUB</div><h1>{title}</h1><p>{monthLabel(month)} Lunch Menu</p></div></header>}
+    {embedded ? <PageTitle title={title} subtitle={view === 'substitutions' && publicSubs ? 'Current Substitutions' : `${monthLabel(month)} Lunch Menu`} /> : <header className="public-header"><div><div className="eyebrow">CLIFFS LUNCH CLUB</div><h1>{title}</h1><p>{view === 'substitutions' && publicSubs ? 'Current Substitutions' : `${monthLabel(month)} Lunch Menu`}</p></div></header>}
+    {publicSubs && <nav className="public-page-tabs" aria-label="School public pages"><button type="button" className={`tab${view === 'menu' ? ' active' : ''}`} aria-pressed={view === 'menu'} onClick={() => setView('menu')}>Monthly Menu</button><button type="button" className={`tab${view === 'substitutions' ? ' active' : ''}`} aria-pressed={view === 'substitutions'} onClick={() => setView('substitutions')}>Current Substitutions</button></nav>}
+    {view === 'substitutions' && publicSubs ? <PublicSubstitutions key={slug} slug={slug} onUnavailable={() => { setPublicSubs(false); setView('menu'); }} /> : <>
     <div className="public-toolbar"><label>Month<select value={months.length ? month : ''} disabled={loading || !months.length} onChange={event => setRequestedMonth(event.target.value)}>{!months.length && <option value="">No published months</option>}{months.map(value => <option key={value} value={value}>{monthLabel(value)}</option>)}</select></label>
       <button className="outline" disabled={loading || !months.length} onClick={() => printMenuHtml(publicMenuHtml(title, month, rows))}>Print / Save PDF</button>
       <button className="outline" disabled={loading || !months.length} onClick={() => download(pdf, `${title}-${month}-menu.pdf`)}>Download PDF</button>
@@ -714,6 +720,7 @@ function PublicMenu({ slug, embedded = false }: { slug: string; embedded?: boole
       <p>Include your child’s name, classroom, lunch date(s), and requested substitution from the options below. Please include any food allergies or dietary needs.</p>
       {subOptions ? <dl className="public-sub-options">{['A','B','C','V'].map(code => <div key={code}><dt>{substitutionName({ sub_option_names: subNames }, code)}</dt><dd>{subOptions[code] || 'Please confirm this option with your school administrator'}</dd></div>)}</dl> : <p className="muted">{subError ? 'Please contact your school administrator for the current substitution options.' : 'Loading substitution options…'}</p>}
     </section>}
+    </>}
   </main>;
 }
 
