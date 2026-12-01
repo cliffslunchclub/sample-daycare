@@ -9,7 +9,8 @@ function fixture(){
  const kid=row('kid',{name:'Jane Elizabeth Doe',daycare:'bf',classroom:'room',active:true,service_days:['Tuesday','Wednesday'],note:'Private allergy notes',email:'private@example.test'});
  const sub=row('sub',{daycare:'bf',student:'kid',weekday:'Tuesday',recurring:true,code:'A',note:'Private medical info'});
  const records={classrooms:[room],students:[kid],substitutions:[sub]};
- const app={findRecordsByFilter:type=>records[type]};const c={module:{exports:{}},__hooks:'hooks',require:()=>({nyDate:()=> '2026-12-01'})};vm.runInNewContext(fs.readFileSync(new URL('../pb_hooks/public-substitutions.js',import.meta.url),'utf8'),c);
+ const optionContext={module:{exports:{}}};vm.runInNewContext(fs.readFileSync(new URL('../pb_hooks/substitution-options.js',import.meta.url),'utf8'),optionContext);
+ const app={findRecordsByFilter:type=>records[type]};const c={module:{exports:{}},__hooks:'hooks',require:path=>path.endsWith('substitution-options.js')?optionContext.module.exports:({nyDate:()=> '2026-12-01'})};vm.runInNewContext(fs.readFileSync(new URL('../pb_hooks/public-substitutions.js',import.meta.url),'utf8'),c);
  return {lib:c.module.exports,row,school,records,app};
 }
 test('public substitutions return only shortened names and current recurring assignments',()=>{

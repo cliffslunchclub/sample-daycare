@@ -12,7 +12,8 @@ function fixture(){
   const tx={findRecordById(name){return name==='substitutions'?row:name==='daycares'?school:student;},findRecordsByFilter(){return conflicts;}};
   const app={runInTransaction(fn){fn(tx);}};
   const module={exports:{}};
-  runInNewContext(source,{module,ForbiddenError:Error,BadRequestError:Error,__hooks:'hooks',require:()=>({save:(app,row,actor)=>audit.push({fields:{...row.fields},actor})})});
+  const optionContext={module:{exports:{}}};runInNewContext(readFileSync(new URL('../pb_hooks/substitution-options.js',import.meta.url),'utf8'),optionContext);
+  runInNewContext(source,{module,ForbiddenError:Error,BadRequestError:Error,__hooks:'hooks',require:path=>path.endsWith('substitution-options.js')?optionContext.module.exports:({save:(app,row,actor)=>audit.push({fields:{...row.fields},actor})})});
   return {edit:module.exports.edit,app,row,school,audit,conflict:()=>{conflicts=[{}];}};
 }
 const actor=(role='daycare_admin',daycare='school',active=true)=>record({role,daycare,active});

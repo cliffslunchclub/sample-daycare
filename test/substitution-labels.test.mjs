@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from '../frontend/node_modules/typescript/lib/typescript.js';
-import { substitutionName } from '../frontend/src/substitutionLabels.ts';
+import { substitutionName, enabledSubstitutionCodes } from '../frontend/src/substitutionLabels.ts';
 import { rosterRows, rosterExcel, rosterHtml } from '../frontend/src/rosterExport.ts';
 test('renamed substitutions preserve assignment keys and export arbitrary label text safely', async()=>{
  const names={A:'Tuesday & <rice>, special'};
@@ -21,9 +21,11 @@ test('legend blur saves the display name only, reports success and reports failu
  const fn=source.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='LegendOption');
  const js=ts.transpileModule(fn.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React}}).outputText;
  let fail=false,refreshes=0;const calls=[],statuses=[];
- const context={Error,substitutionName,useState:init=>[init,value=>statuses.push(value)],pb:{send:async(path,args)=>{calls.push({path,args});if(fail)throw new Error('Save failed');}},React:{createElement:(type,props,...children)=>({type,props,children})}};
+ const context={Error,substitutionName,enabledSubstitutionCodes,useState:init=>[init,value=>statuses.push(value)],pb:{send:async(path,args)=>{calls.push({path,args});if(fail)throw new Error('Save failed');}},React:{createElement:(type,props,...children)=>({type,props,children})}};
  runInNewContext(js,context);
- const tree=context.LegendOption({daycare:{id:'school'},code:'A',onRefresh:async()=>{refreshes++;}}),input=tree.children[0].children[1];
+ const tree=context.LegendOption({daycare:{id:'school'},code:'A',onRefresh:async()=>{refreshes++;}});
+ const nodes=[];function walk(node){if(Array.isArray(node))node.forEach(walk);else if(node&&typeof node==='object'){nodes.push(node);walk(node.children);}}walk(tree);
+ const input=nodes.find(node=>node.props?.['aria-label']==='Substitution A label');
  const target={value:'Tuesday'};input.props.onBlur({currentTarget:target});await new Promise(r=>setImmediate(r));
  assert.equal(calls[0].path,'/api/substitution-legend');assert.equal(calls[0].args.body.code,'A');assert.equal(calls[0].args.body.value,'Tuesday');assert.equal(refreshes,1);assert.ok(statuses.includes('Saved'));
  fail=true;target.value='Wednesday';input.props.onBlur({currentTarget:target});await new Promise(r=>setImmediate(r));assert.ok(statuses.includes('Save failed'));assert.equal(refreshes,1);assert.equal(target.value,'A');

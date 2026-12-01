@@ -2,7 +2,7 @@ routerAdd("GET", "/api/public-schools", (e) => {
   e.response.header().set("Cache-Control", "no-store")
   try {
     const schools = $app.findRecordsByFilter("daycares", "active = true", "name", 200, 0)
-    return e.json(200, schools.map((school) => ({ name: school.getString("name"), public_slug: school.getString("public_slug"), public_substitutions_enabled: require(__hooks+'/public-substitutions.js').enabled(school), sub_option_names: JSON.parse(school.getString("sub_option_names") || "{}"), substitution_options: school.getBool("allow_substitutions") ? { A: school.getString("sub_a_label"), B: school.getString("sub_b_label"), C: school.getString("sub_c_label"), V: school.getString("sub_v_label") } : null })))
+    return e.json(200, schools.map((school) => ({ name: school.getString("name"), public_slug: school.getString("public_slug"), public_substitutions_enabled: require(__hooks+'/public-substitutions.js').enabled(school), sub_enabled_codes: require(__hooks+'/substitution-options.js').enabledCodes(school), sub_option_names: JSON.parse(school.getString("sub_option_names") || "{}"), substitution_options: school.getBool("allow_substitutions") ? require(__hooks+'/substitution-options.js').options(school) : null })))
   } catch (err) {
     return e.json(500, { message: "Could not load schools." })
   }
@@ -52,7 +52,7 @@ routerAdd("POST", "/api/substitutions", (e) => {
   const date = String(body.service_date || "")
   const code = String(body.code || "")
   const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(date + "T12:00:00Z").getUTCDay()]
-  if (!["Monday","Tuesday","Wednesday","Thursday","Friday"].includes(weekday) || !daycareId || !studentId || !date || !["A", "B", "C", "V"].includes(code)) {
+  if (!["Monday","Tuesday","Wednesday","Thursday","Friday"].includes(weekday) || !daycareId || !studentId || !date || !require(__hooks+'/substitution-options.js').codes.includes(code)) {
     return e.json(400, { message: "Daycare, student, date, and a substitution option are required." })
   }
   try {
@@ -65,6 +65,7 @@ routerAdd("POST", "/api/substitutions", (e) => {
         return e.json(403, { message: "Daycare access denied." })
       }
     }
+    if(!require(__hooks+'/substitution-options.js').isEnabled(daycare,code))return e.json(400,{message:'Choose an enabled substitution option for this school.'});
     const student = $app.findRecordById("students", studentId)
     if (student.getString("daycare") !== daycareId) return e.json(400, { message: "Student and daycare do not match." })
     try {

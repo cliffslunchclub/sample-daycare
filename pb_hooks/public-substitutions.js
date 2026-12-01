@@ -1,4 +1,3 @@
-const codes=['A','B','C','V'];
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 function enabled(school){
   const configured=school.collection().fields.getByName('public_substitutions_enabled');
@@ -20,6 +19,7 @@ function shortName(name){
 }
 function build(app,school){
   if(!enabled(school))throw new Error('Not available');
+  const codes=require(__hooks+'/substitution-options.js').enabledCodes(school);
   const schoolId=school.id,today=require(__hooks+'/billing-lib.js').nyDate();
   const rooms=app.findRecordsByFilter('classrooms','daycare = {:school} && active = true','age_order,name',0,0,{school:schoolId});
   const students=app.findRecordsByFilter('students','daycare = {:school} && active = true','name',0,0,{school:schoolId});

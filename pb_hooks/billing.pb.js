@@ -58,7 +58,8 @@ routerAdd('POST', '/api/billing', (e) => {
       } else if(action==='request') {
         const kind=body.kind==='lunch'?'lunch':'note', studentId=String(body.student||'')
         const dates=kind==='lunch' ? lib.requestDates(body.service_dates,body.service_date) : ['']
-        const created=[]
+        const created=[],requestCode=String(body.code||'');
+        if(requestCode&&(!school.getBool('allow_substitutions')||!require(__hooks+'/substitution-options.js').isEnabled(school,requestCode)))throw new Error('Choose an enabled substitution option for this school.');
         let classroomLabel='',mealSize='standard'
         if(kind==='lunch'){if(!body.classroom&&!school.getBool('sizes_enabled'))classroomLabel='School Total';else{const room=tx.findRecordById('classrooms',String(body.classroom||''));if(room.getString('daycare')!==schoolId||!room.getBool('active'))throw new Error('Choose an active classroom in this school.');classroomLabel=room.getString('name');mealSize=school.getBool('sizes_enabled')?room.getString('meal_size'):'standard';if(!['small','large','standard'].includes(mealSize))throw new Error('Configure the classroom meal size first.')}}
         const h=history(),m=menus(),existingRequests=requests()
@@ -74,7 +75,7 @@ routerAdd('POST', '/api/billing', (e) => {
           if(existingRequests.some(r=>r.getString('kind')==='lunch'&&r.getString('service_date')===date&&['pending','approved'].includes(r.getString('status'))&&((studentId && r.getString('student')===studentId)||r.getString('student_label').trim().toLowerCase()===label.toLowerCase())))throw new Error(date+': A lunch request already exists for this student. No dates were submitted.')
         }
         const r=new Record(tx.findCollectionByNameOrId('lunch_requests'))
-        for(const [key,value] of Object.entries({daycare:schoolId,kind,student:studentId,student_label:label,classroom_label:classroomLabel,service_date:date,size:mealSize,code:['A','B','C','V'].includes(body.code)?body.code:'',note:String(body.note),status:kind==='lunch'?'pending':'new',created_by:e.auth.getString('display_name')||e.auth.getString('email')}))r.set(key,value)
+        for(const [key,value] of Object.entries({daycare:schoolId,kind,student:studentId,student_label:label,classroom_label:classroomLabel,service_date:date,size:mealSize,code:requestCode,note:String(body.note),status:kind==='lunch'?'pending':'new',created_by:e.auth.getString('display_name')||e.auth.getString('email')}))r.set(key,value)
         require(__hooks+'/audit-lib.js').save(tx,r,e.auth);created.push(plain(r))
         }
         result=Array.isArray(body.service_dates)?{created:created.length,requests:created}:created[0]

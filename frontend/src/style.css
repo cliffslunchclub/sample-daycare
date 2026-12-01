@@ -287,7 +287,7 @@
 .summary-legend-bergenfield{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.35rem 1.5rem;font-size:.8rem;text-align:center}
 .summary-legend-bergenfield>div{flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}
 .legend-option{min-width:0;display:grid;gap:.5rem;align-content:start}
-.legend-option input{width:100%;min-width:0}
+.legend-option input:not([type=checkbox]){width:100%;min-width:0}
 .legend-option small{min-height:1em;overflow-wrap:anywhere}
 @media print{.summary-legend-bergenfield{font-size:8pt;column-gap:12pt}}
 
@@ -312,3 +312,8 @@
 
 .public-substitution-scroll-hint{display:none}
 @media(max-width:640px){.public-page-tabs{display:grid;grid-template-columns:1fr 1fr;gap:0}.public-page-tabs .tab{padding:.7rem .4rem;font-size:.875rem;white-space:normal}.public-substitution-scroll-hint{display:block;margin:.5rem 0}}
+
+.legend-option{padding:.75rem;border:1px solid var(--line);border-radius:8px}
+.legend-option-off{background:#f7f8f5}
+.legend-option>label.checkline{flex-direction:row;align-items:center;justify-content:flex-start;gap:.4rem}
+.legend-option input[type=checkbox]{width:16px;min-width:16px;flex:0 0 16px}
