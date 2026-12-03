@@ -317,3 +317,12 @@
 .legend-option-off{background:#f7f8f5}
 .legend-option>label.checkline{flex-direction:row;align-items:center;justify-content:flex-start;gap:.4rem}
 .legend-option input[type=checkbox]{width:16px;min-width:16px;flex:0 0 16px}
+
+.kitchen-notes-panel textarea{width:100%;min-height:360px;resize:vertical;font:inherit;line-height:1.6}
+.kitchen-notes-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-top:1rem}
+@media print{
+  .weekly-summary-page{display:block!important;gap:0!important}
+  .weekly-summary-page>:not(.weekly-summary){display:none!important}
+  .weekly-summary-page>.weekly-summary{margin:0!important;padding:0!important}
+  .kitchen-notes-page{display:none!important}
+}

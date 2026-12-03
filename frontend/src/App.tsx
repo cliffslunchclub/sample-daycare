@@ -1,3 +1,4 @@
+import { KitchenNotes } from './KitchenNotes';
 import { PublicSubstitutions, PublicSubstitutionVisibility } from './PublicSubstitutions';
 import { substitutionName, enabledSubstitutionCodes } from './substitutionLabels';
 import { SubstitutionLegendEditor } from './SubstitutionLegendEditor';
@@ -23,7 +24,7 @@ type Student = Row & { id: string; name: string; classroom: string; daycare: str
 type User = Row & { id: string; role: 'clc_admin' | 'daycare_admin'; daycare: string; display_name: string };
 type MenuDay = Row & { id: string; daycare: string; public_slug: string; service_date: string; menu: string; note: string; closed: boolean; published: boolean; pizza_count: number };
 type MenuItem = Row & { id: string; name: string; active: boolean };
-type Tab = 'audit' | 'overview' | 'summary' | 'students' | 'menu' | 'items' | 'users' | 'locations' | 'invoices';
+type Tab = 'kitchen-notes' | 'audit' | 'overview' | 'summary' | 'students' | 'menu' | 'items' | 'users' | 'locations' | 'invoices';
 
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const dateOnly = (value: string) => String(value || '').slice(0, 10);
@@ -283,7 +284,7 @@ function AdminApp({ superAdminOnly = false, schoolSlug = '' }: { superAdminOnly?
   const nav: [Tab, string][] = showStudentTab ? [['students', 'Students & Classrooms']] : [];
   if (!isClc) nav.push(['menu', 'Menu']);
   nav.push(['invoices', 'Invoices']);
-  if (isClc) { nav.unshift(['summary', 'Weekly Summary']); nav.push(['menu', 'Monthly Menus'], ['overview', 'Menu Overview'], ['items', 'Menu Items'], ['audit', 'Audit Log'], ['users', 'School Admins'], ['locations', 'School Settings']); }
+  if (isClc) { nav.unshift(['summary', 'Weekly Summary'], ['kitchen-notes', 'Kitchen Notes']); nav.push(['menu', 'Monthly Menus'], ['overview', 'Menu Overview'], ['items', 'Menu Items'], ['audit', 'Audit Log'], ['users', 'School Admins'], ['locations', 'School Settings']); }
   else nav.push(['audit', 'Audit Log']);
 
   if (!user) return <main className="login-page"><form className="login-card" onSubmit={signIn}>
@@ -317,7 +318,8 @@ function AdminApp({ superAdminOnly = false, schoolSlug = '' }: { superAdminOnly?
         </div></CollapsiblePanel>}
 </section>}
       {tab === 'invoices' && <InvoicesPage key={selected} schools={daycares} isClc={isClc} currentId={selected === 'all' ? '' : selected} />}
-      {tab === 'summary' && isClc && <section className="page-stack"><PageTitle title="Weekly Summary" subtitle="Recurring weekday counts in a kitchen sheet. Use the monthly menu printout alongside it." /><div className="toolbar"><button className="primary" onClick={() => window.print()}>Print Landscape Summary</button></div><WeeklySummary locations={daycares.filter((d) => selected === 'all' || d.id === selected)} students={students} history={scheduleHistory} subs={subs} /><DatedKitchenCounts schools={daycares.filter((d) => selected === 'all' || d.id === selected)} /></section>}
+      {tab === 'kitchen-notes' && isClc && <KitchenNotes />}
+      {tab === 'summary' && isClc && <section className="page-stack weekly-summary-page"><PageTitle title="Weekly Summary" subtitle="Recurring weekday counts in a kitchen sheet. Use the monthly menu printout alongside it." /><div className="toolbar"><button className="primary" onClick={() => window.print()}>Print Landscape Summary</button></div><WeeklySummary locations={daycares.filter((d) => selected === 'all' || d.id === selected)} students={students} history={scheduleHistory} subs={subs} /><DatedKitchenCounts schools={daycares.filter((d) => selected === 'all' || d.id === selected)} /></section>}
       {tab === 'menu' && !isClc && current && <PublicMenu slug={current.public_slug} embedded />}
       {tab === 'overview' && isClc && <MenuOverview daycares={daycares} menuDays={menuDays} month={month} setMonth={setMonth} />}
       {tab === 'menu' && isClc && <MenuPage menuItems={menuItems} current={selectableDaycare} daycares={daycares} month={month} setMonth={setMonth} menuDays={menuDays} onRefreshMenus={refreshMenus} onMenusSaved={mergeMenus} error={setError} />}
